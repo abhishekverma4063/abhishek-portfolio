@@ -21,10 +21,26 @@ interface HeroProps {
 }
 
 const HERO_INDEX_PILLARS = [
-  { num: "#01", label: "Distributed Systems" },
-  { num: "#02", label: "Java & Spring Boot" },
-  { num: "#03", label: "Next.js & TypeScript" },
-  { num: "#04", label: "Real-Time Architecture" },
+  {
+    num: "#01",
+    title: "System Architecture",
+    detail: "Scalable APIs & Microservices",
+  },
+  {
+    num: "#02",
+    title: "Full-Stack Delivery",
+    detail: "Java, Spring Boot, Next.js & TS",
+  },
+  {
+    num: "#03",
+    title: "Low-Latency State",
+    detail: "WebSockets & Redis Caching",
+  },
+  {
+    num: "#04",
+    title: "Production Security",
+    detail: "JWT Auth, Docker & Cloud",
+  },
 ];
 
 export function Hero({ profile, cvVersion, onOpenCvPreview }: HeroProps) {
@@ -79,12 +95,18 @@ export function Hero({ profile, cvVersion, onOpenCvPreview }: HeroProps) {
               {profile.fullName}
             </p>
 
-            <h1 className="font-display text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#f4f4f5] sm:text-5xl lg:text-[62px]">
+            <h1 className="font-display text-3xl font-bold leading-[1.06] tracking-[-0.03em] text-[#f4f4f5] sm:text-5xl lg:text-[60px]">
               {profile.headline}
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#a1a1aa] sm:text-lg">
               {profile.tagline}
+            </p>
+
+            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-[#71717a]">
+              Architecting fault-tolerant Spring Boot services, real-time
+              WebSocket engines, and clean PostgreSQL &amp; Redis data layers
+              built for production scale.
             </p>
 
             <div className="mt-4 inline-flex items-center gap-2 font-mono text-xs text-[#71717a]">
@@ -164,16 +186,24 @@ export function Hero({ profile, cvVersion, onOpenCvPreview }: HeroProps) {
           </motion.div>
         </div>
 
-        {/* Bottom Editorial Numbered Strip (#01 - #04 matching reference image) */}
-        <div className="mt-16 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-6 sm:grid-cols-4">
+        {/* Bottom Executive Engineering Pillars (#01 - #04) */}
+        <div className="mt-14 grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-7 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4">
           {HERO_INDEX_PILLARS.map((item) => (
-            <div key={item.num} className="flex items-center gap-2.5">
-              <span className="font-mono text-xs font-semibold text-[#f97316]">
-                {item.num}
-              </span>
-              <span className="text-xs font-medium text-[#d4d4d8] sm:text-sm">
-                {item.label}
-              </span>
+            <div
+              key={item.num}
+              className="rounded-xl border border-white/[0.06] bg-[#0f0c12]/55 px-4 py-3 backdrop-blur-sm transition-colors hover:border-[#f43f5e]/35"
+            >
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-semibold text-[#f97316]">
+                  {item.num}
+                </span>
+                <span className="font-display text-sm font-semibold text-[#f4f4f5]">
+                  {item.title}
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[11px] text-[#71717a]">
+                {item.detail}
+              </p>
             </div>
           ))}
         </div>

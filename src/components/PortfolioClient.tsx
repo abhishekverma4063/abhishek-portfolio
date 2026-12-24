@@ -13,13 +13,11 @@ import { Contact } from "./Contact";
 import { Footer } from "./Footer";
 import { ProjectModal } from "./ProjectModal";
 import { CvPreviewModal } from "./CvPreviewModal";
-import { UpdateCvModal } from "./UpdateCvModal";
 import { CommandPalette } from "./CommandPalette";
 
 export function PortfolioClient({ data }: { data: LivePortfolioPayload }) {
-  const [cvVersion, setCvVersion] = useState(1);
+  const [cvVersion] = useState(1);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [updateOpen, setUpdateOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<LiveProject | null>(
     null
@@ -66,10 +64,7 @@ export function PortfolioClient({ data }: { data: LivePortfolioPayload }) {
         <Contact profile={data.profile} />
       </main>
 
-      <Footer
-        profile={data.profile}
-        onOpenUpdateCv={() => setUpdateOpen(true)}
-      />
+      <Footer profile={data.profile} />
 
       <ProjectModal
         project={selectedProject}
@@ -81,17 +76,6 @@ export function PortfolioClient({ data }: { data: LivePortfolioPayload }) {
         profile={data.profile}
         cvVersion={cvVersion}
         onClose={() => setPreviewOpen(false)}
-        onOpenUpdateCv={() => setUpdateOpen(true)}
-      />
-
-      <UpdateCvModal
-        open={updateOpen}
-        onClose={() => setUpdateOpen(false)}
-        onUploaded={() => {
-          setCvVersion((v) => v + 1);
-          setUpdateOpen(false);
-          setPreviewOpen(true);
-        }}
       />
 
       <CommandPalette

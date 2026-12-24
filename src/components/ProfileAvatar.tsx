@@ -24,7 +24,7 @@ export function ProfileAvatar({
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <div className="relative mx-auto flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80 lg:h-[372px] lg:w-[372px]">
+    <div className="relative mx-auto flex h-60 w-60 items-center justify-center sm:h-72 sm:w-72 lg:h-[360px] lg:w-[360px]">
       {/* Multi-layered Crimson Red + Deep Violet Studio Glow */}
       <div
         aria-hidden="true"

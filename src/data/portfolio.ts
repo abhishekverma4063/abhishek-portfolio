@@ -176,16 +176,18 @@ export const profile: ProfileConfig = {
   // Drop your latest CV PDF into `public/resume/Abhishek_Verma_CV.pdf`
   resumeUrl: "/resume/Abhishek_Verma_CV.pdf",
   resumeFilename: "Abhishek_Verma_CV.pdf",
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "https://abhishekverma.dev",
+  siteUrl:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://abhishek-portfolio-gold-one.vercel.app",
   social: {
     github: "https://github.com/abhishekverma4063",
-    linkedin: "https://www.linkedin.com/in/your-linkedin-slug",
+    linkedin: "https://www.linkedin.com/in/abhishek-verma-148602378",
     email: "mailto:av6583433@gmail.com",
     phone: "tel:+918726406554",
     whatsapp: "https://wa.me/918726406554",
   },
   highlights: [
-    { value: "6+", label: "Shipped Projects" },
+    { value: "7+", label: "Shipped Projects" },
     { value: "30+", label: "Core Technologies" },
     { value: "7.94", label: "B.Tech CSE GPA" },
   ],
@@ -389,6 +391,7 @@ export const projects: ProjectItem[] = [
       { name: "JWT", iconKey: "jwt" },
     ],
     githubUrl: "https://github.com/abhishekverma4063",
+    liveUrl: "https://youtube-watch-party-frontend-4utc.vercel.app/signup",
   },
   {
     id: "docs-prompt",
@@ -483,6 +486,31 @@ export const projects: ProjectItem[] = [
       { name: "JavaScript", iconKey: "javascript" },
     ],
     githubUrl: "https://github.com/abhishekverma4063",
+  },
+  {
+    id: "abhishek-portfolio-cms",
+    title: "Developer Portfolio & Dual-Mode CMS",
+    subtitle: "Config + Supabase Admin Platform",
+    category: "Full-Stack",
+    featured: true,
+    status: "Production",
+    summary:
+      "Production Next.js portfolio featuring a protected /admin CMS, dual-mode Supabase + JSON persistence, versioned CV preview, Ctrl+K command palette, and Resend + WhatsApp contact routing.",
+    architectureHighlights: [
+      "Architected dual-mode data loading preferring Supabase PostgreSQL with automatic fallback to typed seed snapshots.",
+      "Implemented HMAC-SHA256 signed HttpOnly cookie authentication protecting all /api/admin/* CRUD and CV endpoints.",
+      "Built responsive executive UI with Framer Motion reorderable skill blocks, live GitHub telemetry, and dual-channel messaging.",
+    ],
+    metrics: ["Next.js App Router", "Admin CMS", "Vercel Edge"],
+    techStack: [
+      { name: "Next.js", iconKey: "nextjs" },
+      { name: "TypeScript", iconKey: "typescript" },
+      { name: "Tailwind CSS", iconKey: "tailwindcss" },
+      { name: "Framer Motion", iconKey: "framer" },
+      { name: "Vercel", iconKey: "vercel" },
+    ],
+    githubUrl: "https://github.com/abhishekverma4063/abhishek-portfolio",
+    liveUrl: "https://abhishek-portfolio-gold-one.vercel.app/",
   },
 ];
 

@@ -164,9 +164,9 @@ export function Projects({ projects, onSelectProject }: ProjectsProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${project.title} live demo`}
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-[#fb7185] hover:underline"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#fb7185]/40 bg-[#e11d48]/15 px-2.5 py-1 font-mono text-[11px] font-medium text-[#fb7185] transition-colors hover:bg-[#e11d48] hover:text-white"
                     >
-                      Live <ExternalLink className="h-3.5 w-3.5" />
+                      Live Demo <ExternalLink className="h-3 w-3" />
                     </a>
                   ) : null}
                 </div>

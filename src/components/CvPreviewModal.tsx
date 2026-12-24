@@ -6,7 +6,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  UploadCloud,
   X,
 } from "lucide-react";
 import type { CvMetadata } from "@/lib/cv-storage";
@@ -18,7 +17,6 @@ interface CvPreviewModalProps {
   profile: LiveProfile;
   cvVersion: number;
   onClose: () => void;
-  onOpenUpdateCv: () => void;
 }
 
 export function CvPreviewModal({
@@ -26,7 +24,6 @@ export function CvPreviewModal({
   profile,
   cvVersion,
   onClose,
-  onOpenUpdateCv,
 }: CvPreviewModalProps) {
   const [meta, setMeta] = useState<CvMetadata | null>(null);
   const [loading, setLoading] = useState(false);
@@ -107,17 +104,6 @@ export function CvPreviewModal({
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenUpdateCv();
-                  }}
-                  className="hidden items-center gap-1.5 rounded-lg border border-[#241b28] bg-[#070609] px-3 py-1.5 font-mono text-xs text-[#a1a1aa] transition-colors hover:border-[#fb7185]/60 hover:text-[#fb7185] sm:inline-flex"
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  Update
-                </button>
                 <a
                   href={previewUrl}
                   target="_blank"
@@ -157,24 +143,10 @@ export function CvPreviewModal({
                       No CV PDF Found Yet
                     </p>
                     <p className="mt-1 max-w-md text-sm text-[#a1a1aa]">
-                      Drop your resume at{" "}
-                      <code className="rounded bg-[#0f0c12] px-1.5 py-0.5 font-mono text-xs text-[#fb7185]">
-                        public/resume/{profile.resumeFilename}
-                      </code>{" "}
-                      or upload one right now.
+                      Resume PDF is currently unavailable. Please contact{" "}
+                      {profile.email}.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenUpdateCv();
-                    }}
-                    className="cyber-btn-primary"
-                  >
-                    <UploadCloud className="h-4 w-4" />
-                    Upload CV PDF
-                  </button>
                 </div>
               ) : (
                 <iframe
