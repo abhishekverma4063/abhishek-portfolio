@@ -25,6 +25,7 @@ type FormValues = {
   message: string;
 };
 
+type DeliveryChannel = "email" | "whatsapp";
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
 const INITIAL_VALUES: FormValues = {
@@ -35,10 +36,12 @@ const INITIAL_VALUES: FormValues = {
 };
 
 export function Contact({ profile }: { profile: LiveProfile }) {
+  const [channel, setChannel] = useState<DeliveryChannel>("email");
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [fallbackVisible, setFallbackVisible] = useState(false);
   const { showToast } = useToast();
 
   function handleChange(field: keyof FormValues, value: string) {
@@ -46,6 +49,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
+    if (fallbackVisible) setFallbackVisible(false);
   }
 
   async function handleCopyEmail() {
@@ -59,8 +63,49 @@ export function Contact({ profile }: { profile: LiveProfile }) {
     }
   }
 
+  function buildWhatsAppUrl(data: FormValues): string {
+    const base =
+      profile.social.whatsapp ||
+      `https://wa.me/${profile.phone.replace(/[^0-9]/g, "")}`;
+    const textLines = [
+      `Hi ${profile.fullName},`,
+      data.name ? `Name: ${data.name}` : "",
+      data.email ? `Email: ${data.email}` : "",
+      data.subject ? `Subject: ${data.subject}` : "",
+      data.message ? `\n${data.message}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const sep = base.includes("?") ? "&" : "?";
+    return `${base}${sep}text=${encodeURIComponent(textLines)}`;
+  }
+
+  function buildMailtoUrl(data: FormValues): string {
+    const subject = data.subject || `Portfolio Inquiry from ${data.name || "Visitor"}`;
+    const body = [
+      data.name ? `From: ${data.name}` : "",
+      data.email ? `Email: ${data.email}` : "",
+      "",
+      data.message,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (channel === "whatsapp") {
+      if (!values.message.trim() && !values.name.trim()) {
+        window.open(buildWhatsAppUrl(values), "_blank", "noopener,noreferrer");
+        return;
+      }
+      const waUrl = buildWhatsAppUrl(values);
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+      showToast("Opening WhatsApp chat with your message...", "success");
+      return;
+    }
 
     const parsed = contactSchema.safeParse(values);
     if (!parsed.success) {
@@ -78,6 +123,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
 
     setSubmitting(true);
     setErrors({});
+    setFallbackVisible(false);
 
     try {
       const response = await fetch("/api/contact", {
@@ -96,8 +142,11 @@ export function Contact({ profile }: { profile: LiveProfile }) {
         if (data.fieldErrors) {
           setErrors(data.fieldErrors);
         }
+        if (response.status >= 500) {
+          setFallbackVisible(true);
+        }
         showToast(
-          data.error || "Failed to send message. Please try again.",
+          data.error || "Failed to send email. Try WhatsApp or Mail App below.",
           "error"
         );
         return;
@@ -109,8 +158,9 @@ export function Contact({ profile }: { profile: LiveProfile }) {
         "success"
       );
     } catch {
+      setFallbackVisible(true);
       showToast(
-        `Network error. You can email me directly at ${profile.email}.`,
+        "Network error. Use WhatsApp or your Mail App below.",
         "error"
       );
     } finally {
@@ -124,7 +174,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
         <SectionHeading
           eyebrow="Get In Touch"
           title="Let's Build Something Impactful"
-          description="Have a full-time role, freelance project, or technical question? Send a message directly to my inbox."
+          description="Choose to send a direct email to my inbox or start a live WhatsApp chat with your message pre-filled."
         />
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12">
@@ -170,21 +220,32 @@ export function Contact({ profile }: { profile: LiveProfile }) {
             </div>
 
             <div className="cyber-card cyber-card-hover p-5">
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#fb7185]/30 bg-[#fb7185]/10 text-[#fb7185]">
-                  <Phone className="h-4 w-4" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#fb7185]/30 bg-[#fb7185]/10 text-[#fb7185]">
+                    <Phone className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="font-mono text-xs uppercase tracking-wider text-[#71717a]">
+                      Phone / WhatsApp
+                    </p>
+                    <a
+                      href={profile.social.phone}
+                      className="mt-0.5 block text-sm font-medium text-[#f4f4f5] transition-colors hover:text-[#fb7185]"
+                    >
+                      {profile.phone}
+                    </a>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-mono text-xs uppercase tracking-wider text-[#71717a]">
-                    Phone / WhatsApp
-                  </p>
-                  <a
-                    href={profile.social.phone}
-                    className="mt-0.5 block text-sm font-medium text-[#f4f4f5] transition-colors hover:text-[#fb7185]"
-                  >
-                    {profile.phone}
-                  </a>
-                </div>
+                <a
+                  href={profile.social.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#241b28] bg-[#070609] px-2.5 py-1.5 font-mono text-[11px] text-[#25D366] transition-colors hover:border-[#25D366]/60"
+                >
+                  <SiWhatsapp className="h-3.5 w-3.5" />
+                  Chat
+                </a>
               </div>
             </div>
 
@@ -234,14 +295,14 @@ export function Contact({ profile }: { profile: LiveProfile }) {
                   rel="noopener noreferrer"
                   className="cyber-btn-outline px-4 py-2 text-xs"
                 >
-                  <SiWhatsapp className="h-4 w-4" />
+                  <SiWhatsapp className="h-4 w-4 text-[#25D366]" />
                   WhatsApp
                 </a>
               </div>
             </div>
           </motion.div>
 
-          {/* Right Form Column */}
+          {/* Right Form Column with Channel Choice (Email vs WhatsApp) */}
           <motion.form
             noValidate
             onSubmit={handleSubmit}
@@ -251,13 +312,54 @@ export function Contact({ profile }: { profile: LiveProfile }) {
             transition={{ duration: 0.45, delay: 0.08 }}
             className="cyber-card p-6 sm:p-8 lg:col-span-7"
           >
+            {/* Channel Selector */}
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
+              <p className="font-mono text-xs uppercase tracking-wider text-[#a1a1aa]">
+                Choose Messaging Channel
+              </p>
+              <div
+                role="tablist"
+                aria-label="Choose messaging channel"
+                className="inline-flex rounded-xl border border-white/[0.1] bg-[#070609] p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={channel === "email"}
+                  onClick={() => setChannel("email")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-all ${
+                    channel === "email"
+                      ? "bg-[#e11d48] text-white shadow-accent-sm"
+                      : "text-[#a1a1aa] hover:text-white"
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Email
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={channel === "whatsapp"}
+                  onClick={() => setChannel("whatsapp")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-all ${
+                    channel === "whatsapp"
+                      ? "bg-[#25D366] text-[#050505] font-semibold"
+                      : "text-[#a1a1aa] hover:text-white"
+                  }`}
+                >
+                  <SiWhatsapp className="h-3.5 w-3.5" />
+                  WhatsApp Chat
+                </button>
+              </div>
+            </div>
+
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="contact-name"
                   className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#a1a1aa]"
                 >
-                  Name *
+                  Name {channel === "email" ? "*" : ""}
                 </label>
                 <input
                   id="contact-name"
@@ -279,7 +381,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
                   htmlFor="contact-email"
                   className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#a1a1aa]"
                 >
-                  Email *
+                  Email {channel === "email" ? "*" : "(optional)"}
                 </label>
                 <input
                   id="contact-email"
@@ -302,7 +404,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
                 htmlFor="contact-subject"
                 className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#a1a1aa]"
               >
-                Subject *
+                Subject {channel === "email" ? "*" : "(optional)"}
               </label>
               <input
                 id="contact-subject"
@@ -323,7 +425,7 @@ export function Contact({ profile }: { profile: LiveProfile }) {
                 htmlFor="contact-message"
                 className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-[#a1a1aa]"
               >
-                Message *
+                Message {channel === "email" ? "*" : ""}
               </label>
               <textarea
                 id="contact-message"
@@ -331,7 +433,11 @@ export function Contact({ profile }: { profile: LiveProfile }) {
                 rows={5}
                 value={values.message}
                 onChange={(e) => handleChange("message", e.target.value)}
-                placeholder="Tell me about the role, team, or project timeline..."
+                placeholder={
+                  channel === "whatsapp"
+                    ? "Write a quick message — it will open directly in WhatsApp..."
+                    : "Tell me about the role, team, or project timeline..."
+                }
                 className={`cyber-input resize-none ${errors.message ? "border-red-500/70" : ""}`}
               />
               {errors.message ? (
@@ -339,28 +445,80 @@ export function Contact({ profile }: { profile: LiveProfile }) {
               ) : null}
             </div>
 
+            {/* Instant Fallback Options if Resend isn't configured */}
+            {fallbackVisible ? (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#fb7185]/35 bg-[#070609] p-3.5 text-xs">
+                <span className="text-[#d4d4d8]">
+                  Direct email server isn&apos;t active yet — send instantly via:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={buildWhatsAppUrl(values)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-1.5 font-semibold text-[#050505]"
+                  >
+                    <SiWhatsapp className="h-3.5 w-3.5" />
+                    WhatsApp
+                  </a>
+                  <a
+                    href={buildMailtoUrl(values)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.15] bg-[#0f0c12] px-3 py-1.5 font-medium text-white"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    Mail App
+                  </a>
+                </div>
+              </div>
+            ) : null}
+
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
               <p className="font-mono text-[11px] text-[#71717a]">
-                Delivered directly via Resend to {profile.email}
+                {channel === "whatsapp"
+                  ? `Opens live WhatsApp chat with ${profile.phone}`
+                  : `Delivered to ${profile.email}`}
               </p>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="cyber-btn-primary px-6"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    Send Message
-                  </>
-                )}
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {channel === "email" ? (
+                  <a
+                    href={buildWhatsAppUrl(values)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cyber-btn-outline px-4 py-2.5 text-xs"
+                  >
+                    <SiWhatsapp className="h-3.5 w-3.5 text-[#25D366]" />
+                    WhatsApp Instead
+                  </a>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={
+                    channel === "whatsapp"
+                      ? "inline-flex items-center justify-center gap-2 rounded-lg bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-[#050505] transition-all hover:brightness-110 active:scale-[0.98]"
+                      : "cyber-btn-primary px-6"
+                  }
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : channel === "whatsapp" ? (
+                    <>
+                      <SiWhatsapp className="h-4 w-4" />
+                      Open WhatsApp Chat
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      Send Email
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </motion.form>
         </div>
