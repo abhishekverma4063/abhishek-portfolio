@@ -489,8 +489,8 @@ export const projects: ProjectItem[] = [
   },
   {
     id: "abhishek-portfolio-cms",
-    title: "Developer Portfolio & Dual-Mode CMS",
-    subtitle: "Config + Supabase Admin Platform",
+    title: "My Portfolio — Dual-Mode Platform",
+    subtitle: "Config-Driven & Live Admin Architecture",
     category: "Full-Stack",
     featured: true,
     status: "Production",

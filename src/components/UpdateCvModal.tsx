@@ -29,7 +29,6 @@ export function UpdateCvModal({
   onUploaded,
 }: UpdateCvModalProps) {
   const [verified, setVerified] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
   const [verifyingPass, setVerifyingPass] = useState(false);
   const [passcode, setPasscode] = useState("");
 
@@ -41,35 +40,28 @@ export function UpdateCvModal({
   const [inlineError, setInlineError] = useState<string | null>(null);
   const { showToast } = useToast();
 
-  const checkAuthAndMeta = useCallback(async () => {
-    setCheckingSession(true);
+  const fetchMetaOnly = useCallback(async () => {
     setLoadingMeta(true);
     try {
-      const [sessionRes, cvRes] = await Promise.all([
-        fetch("/api/admin/auth/session", { cache: "no-store" }),
-        fetch("/api/cv", { cache: "no-store" }),
-      ]);
-      if (sessionRes.ok) {
-        const s = (await sessionRes.json()) as { authenticated: boolean };
-        setVerified(Boolean(s.authenticated));
-      }
+      const cvRes = await fetch("/api/cv", { cache: "no-store" });
       if (cvRes.ok) {
         setMeta((await cvRes.json()) as CvMetadata);
       }
     } catch {
-      setVerified(false);
+      // ignore
     } finally {
-      setCheckingSession(false);
       setLoadingMeta(false);
     }
   }, []);
 
   useEffect(() => {
     if (!open) return;
+    // Always require fresh passkey verification when Update CV opens
+    setVerified(false);
     setInlineError(null);
     setSelectedFile(null);
     setPasscode("");
-    checkAuthAndMeta();
+    fetchMetaOnly();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -81,7 +73,7 @@ export function UpdateCvModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose, checkAuthAndMeta]);
+  }, [open, onClose, fetchMetaOnly]);
 
   async function handleVerifyPasscode(e: FormEvent) {
     e.preventDefault();
@@ -227,12 +219,7 @@ export function UpdateCvModal({
               </p>
             </div>
 
-            {checkingSession ? (
-              <div className="flex items-center justify-center py-12 text-sm text-[#a1a1aa]">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#fb7185]" />
-                Checking authorization...
-              </div>
-            ) : !verified ? (
+            {!verified ? (
               <form onSubmit={handleVerifyPasscode} className="mt-6 space-y-4">
                 <div>
                   <label

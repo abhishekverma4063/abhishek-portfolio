@@ -88,7 +88,6 @@ export function attachAdminSessionCookie(response: NextResponse): void {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
   });
 }
 
