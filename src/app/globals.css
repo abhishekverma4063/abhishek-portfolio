@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    background-color: #070609;
+  }
+
+  body {
+    background-color: #070609;
+    background-image:
+      radial-gradient(ellipse 70% 55% at 80% 6%, rgba(190, 24, 48, 0.24) 0%, transparent 60%),
+      radial-gradient(ellipse 55% 48% at 10% 18%, rgba(88, 28, 135, 0.22) 0%, transparent 62%),
+      radial-gradient(ellipse 65% 45% at 88% 55%, rgba(127, 29, 29, 0.12) 0%, transparent 66%),
+      radial-gradient(ellipse 58% 44% at 18% 82%, rgba(76, 29, 149, 0.14) 0%, transparent 66%);
+    background-attachment: fixed;
+    color: #f4f4f5;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(225, 29, 72, 0.34);
+    color: #f4f4f5;
+  }
+}
+
+@layer components {
+  .cyber-card {
+    @apply rounded-2xl border border-white/[0.08] bg-[#0f0c12]/80 backdrop-blur-md transition-all duration-300;
+  }
+
+  .cyber-card-hover {
+    @apply hover:border-[#f43f5e]/45 hover:bg-[#16111b]/90 hover:shadow-card-hover;
+  }
+
+  .cyber-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#e11d48] px-5 py-2.5 text-sm font-semibold text-white shadow-accent-sm transition-all duration-200 hover:bg-[#f43f5e] hover:shadow-accent-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f43f5e] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070609] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .cyber-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-[#0f0c12]/80 px-5 py-2.5 text-sm font-medium text-[#f4f4f5] backdrop-blur-sm transition-all duration-200 hover:border-[#f43f5e]/55 hover:bg-[#16111b] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f43f5e] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070609] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .cyber-input {
+    @apply w-full rounded-lg border border-white/[0.1] bg-[#09070c] px-4 py-2.5 text-sm text-[#f4f4f5] placeholder-[#71717a] transition-colors duration-200 focus:border-[#f43f5e]/65 focus:outline-none focus:ring-2 focus:ring-[#e11d48]/20;
+  }
+
+  .tech-badge {
+    @apply inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#09070c]/90 px-2.5 py-1.5 font-mono text-xs text-[#e4e4e7] transition-all duration-200 hover:border-[#f43f5e]/45 hover:bg-[#16111b] hover:text-white;
+  }
+}
+
+/* Marquee smooth fade edges & pause on hover */
+.marquee-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 8%,
+    black 92%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 8%,
+    black 92%,
+    transparent
+  );
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+  }
+}
+
+/* Executive sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070609;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b1d28;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #e11d48;
+}
