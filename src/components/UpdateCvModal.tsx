@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -28,26 +28,38 @@ export function UpdateCvModal({
   onClose,
   onUploaded,
 }: UpdateCvModalProps) {
+  const [verified, setVerified] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [verifyingPass, setVerifyingPass] = useState(false);
+  const [passcode, setPasscode] = useState("");
+
   const [meta, setMeta] = useState<CvMetadata | null>(null);
   const [loadingMeta, setLoadingMeta] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [passcode, setPasscode] = useState("");
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const { showToast } = useToast();
 
-  const fetchMeta = useCallback(async () => {
+  const checkAuthAndMeta = useCallback(async () => {
+    setCheckingSession(true);
     setLoadingMeta(true);
     try {
-      const res = await fetch("/api/cv", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as CvMetadata;
-        setMeta(data);
+      const [sessionRes, cvRes] = await Promise.all([
+        fetch("/api/admin/auth/session", { cache: "no-store" }),
+        fetch("/api/cv", { cache: "no-store" }),
+      ]);
+      if (sessionRes.ok) {
+        const s = (await sessionRes.json()) as { authenticated: boolean };
+        setVerified(Boolean(s.authenticated));
+      }
+      if (cvRes.ok) {
+        setMeta((await cvRes.json()) as CvMetadata);
       }
     } catch {
-      // Leave null if offline
+      setVerified(false);
     } finally {
+      setCheckingSession(false);
       setLoadingMeta(false);
     }
   }, []);
@@ -56,7 +68,8 @@ export function UpdateCvModal({
     if (!open) return;
     setInlineError(null);
     setSelectedFile(null);
-    fetchMeta();
+    setPasscode("");
+    checkAuthAndMeta();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -68,7 +81,35 @@ export function UpdateCvModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose, fetchMeta]);
+  }, [open, onClose, checkAuthAndMeta]);
+
+  async function handleVerifyPasscode(e: FormEvent) {
+    e.preventDefault();
+    if (!passcode.trim()) {
+      setInlineError("Enter your ADMIN_PASSCODE to continue.");
+      return;
+    }
+    setVerifyingPass(true);
+    setInlineError(null);
+    try {
+      const res = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: passcode.trim() }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setInlineError(data.error || "Invalid admin passkey.");
+        return;
+      }
+      setVerified(true);
+      showToast("Passkey verified — CV upload unlocked.", "success");
+    } catch {
+      setInlineError("Network error while verifying passkey.");
+    } finally {
+      setVerifyingPass(false);
+    }
+  }
 
   function validateAndPickFile(file: File | undefined) {
     if (!file) return;
@@ -94,10 +135,6 @@ export function UpdateCvModal({
   async function handleUpload() {
     if (!selectedFile) {
       setInlineError("Select or drop a PDF file first.");
-      return;
-    }
-    if (meta?.requiresPasscode && !passcode.trim()) {
-      setInlineError("Enter your ADMIN_PASSCODE to authorize this update.");
       return;
     }
 
@@ -175,198 +212,206 @@ export function UpdateCvModal({
 
             <div className="pr-10">
               <p className="font-mono text-xs uppercase tracking-widest text-[#fb7185]">
-                Resume Management
+                Admin-Only Resume Update
               </p>
               <h3
                 id="update-cv-title"
                 className="mt-1 font-display text-2xl font-bold text-[#f4f4f5]"
               >
-                Update Active CV
+                {verified ? "Update Active CV" : "Verify Admin Passkey"}
               </h3>
               <p className="mt-1 text-sm text-[#a1a1aa]">
-                Upload a new PDF locally/on self-hosted servers or keep Vercel
-                in sync via the 1-step Git workflow below.
+                {verified
+                  ? "Passkey verified. Upload a new PDF or sync via Git."
+                  : "Enter your ADMIN_PASSCODE to unlock CV upload controls."}
               </p>
             </div>
 
-            {/* Current CV Metadata */}
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#241b28] bg-[#070609] p-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#fb7185]/30 bg-[#fb7185]/10 text-[#fb7185]">
-                  <FileText className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-xs font-medium text-[#f4f4f5]">
-                    {meta?.filename ?? profile.resumeFilename}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#71717a]">
-                    {loadingMeta
-                      ? "Checking current file..."
-                      : meta?.exists
-                        ? `${formatBytes(meta.sizeBytes)} • Updated ${
-                            meta.updatedAt
-                              ? formatShortDate(meta.updatedAt)
-                              : "Unknown"
-                          }`
-                        : "File not yet uploaded to public/resume/"}
-                  </p>
-                </div>
+            {checkingSession ? (
+              <div className="flex items-center justify-center py-12 text-sm text-[#a1a1aa]">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#fb7185]" />
+                Checking authorization...
               </div>
-              {meta?.exists ? (
-                <span className="shrink-0 rounded-full border border-[#fb7185]/40 bg-[#fb7185]/10 px-2.5 py-0.5 font-mono text-[10px] text-[#fb7185]">
-                  Active
-                </span>
-              ) : null}
-            </div>
-
-            {/* Security Status Banner */}
-            {meta ? (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#241b28] bg-[#0a080c] px-3 py-2 font-mono text-[11px] text-[#a1a1aa]">
-                {meta.requiresPasscode ? (
-                  <>
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
-                    <span>
-                      {meta.uploadEnabled
-                        ? "Protected by ADMIN_PASSCODE."
-                        : "Locked in production (set ADMIN_PASSCODE to enable uploads)."}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#fb7185]" />
-                    <span>
-                      Development mode active — passcode optional locally.
-                    </span>
-                  </>
-                )}
-              </div>
-            ) : null}
-
-            {/* Drag & Drop Uploader */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={handleDrop}
-              className={`mt-5 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
-                dragging
-                  ? "border-[#fb7185] bg-[#fb7185]/10"
-                  : "border-[#241b28] bg-[#070609]/70 hover:border-[#fb7185]/50"
-              }`}
-            >
-              <UploadCloud className="mx-auto h-8 w-8 text-[#fb7185]" />
-              {selectedFile ? (
-                <div className="mt-3">
-                  <p className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#fb7185]">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {selectedFile.name}
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-[#71717a]">
-                    {formatBytes(selectedFile.size)} &bull; Ready to upload
-                  </p>
-                </div>
-              ) : (
-                <p className="mt-2.5 text-sm text-[#a1a1aa]">
-                  Drag &amp; drop your new{" "}
-                  <span className="font-mono text-[#f4f4f5]">.pdf</span> resume
-                  here, or{" "}
-                  <label className="cursor-pointer font-medium text-[#fb7185] underline underline-offset-4 hover:text-[#e11d48]">
-                    browse files
-                    <input
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      className="sr-only"
-                      onChange={(e) =>
-                        validateAndPickFile(e.target.files?.[0])
-                      }
-                    />
+            ) : !verified ? (
+              <form onSubmit={handleVerifyPasscode} className="mt-6 space-y-4">
+                <div>
+                  <label
+                    htmlFor="cv-admin-passcode"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
+                  >
+                    Admin Passkey
                   </label>
-                </p>
-              )}
-              <p className="mt-1.5 font-mono text-[11px] text-[#71717a]">
-                PDF only &bull; Max 10 MB &bull; Magic-byte validated
-              </p>
-            </div>
+                  <input
+                    id="cv-admin-passcode"
+                    type="password"
+                    autoFocus
+                    value={passcode}
+                    onChange={(e) => setPasscode(e.target.value)}
+                    placeholder="Enter ADMIN_PASSCODE"
+                    className="cyber-input font-mono text-xs"
+                  />
+                </div>
 
-            {/* Passcode Input */}
-            {meta?.requiresPasscode && meta.uploadEnabled ? (
-              <div className="mt-4">
-                <label
-                  htmlFor="admin-passcode"
-                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[#a1a1aa]"
+                {inlineError ? (
+                  <p className="rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200">
+                    {inlineError}
+                  </p>
+                ) : null}
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="cyber-btn-outline"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verifyingPass}
+                    className="cyber-btn-primary"
+                  >
+                    {verifyingPass ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Verifying...
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-4 w-4" />
+                        Verify &amp; Unlock
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#241b28] bg-[#070609] p-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#fb7185]/30 bg-[#fb7185]/10 text-[#fb7185]">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-xs font-medium text-[#f4f4f5]">
+                        {meta?.filename ?? profile.resumeFilename}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-[#71717a]">
+                        {loadingMeta
+                          ? "Checking current file..."
+                          : meta?.exists
+                            ? `${formatBytes(meta.sizeBytes)} • Updated ${
+                                meta.updatedAt
+                                  ? formatShortDate(meta.updatedAt)
+                                  : "Unknown"
+                              }`
+                            : "File not yet uploaded to public/resume/"}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#fb7185]/40 bg-[#fb7185]/10 px-2.5 py-0.5 font-mono text-[10px] text-[#fb7185]">
+                    <ShieldCheck className="h-3 w-3" /> Verified
+                  </span>
+                </div>
+
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={handleDrop}
+                  className={`mt-5 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+                    dragging
+                      ? "border-[#fb7185] bg-[#fb7185]/10"
+                      : "border-[#241b28] bg-[#070609]/70 hover:border-[#fb7185]/50"
+                  }`}
                 >
-                  Admin Passcode
-                </label>
-                <input
-                  id="admin-passcode"
-                  type="password"
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter ADMIN_PASSCODE"
-                  className="cyber-input font-mono text-xs"
-                />
-              </div>
-            ) : null}
+                  <UploadCloud className="mx-auto h-8 w-8 text-[#fb7185]" />
+                  {selectedFile ? (
+                    <div className="mt-3">
+                      <p className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#fb7185]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {selectedFile.name}
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] text-[#71717a]">
+                        {formatBytes(selectedFile.size)} &bull; Ready to upload
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mt-2.5 text-sm text-[#a1a1aa]">
+                      Drag &amp; drop your new{" "}
+                      <span className="font-mono text-[#f4f4f5]">.pdf</span>{" "}
+                      resume here, or{" "}
+                      <label className="cursor-pointer font-medium text-[#fb7185] underline underline-offset-4 hover:text-[#e11d48]">
+                        browse files
+                        <input
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          className="sr-only"
+                          onChange={(e) =>
+                            validateAndPickFile(e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                    </p>
+                  )}
+                  <p className="mt-1.5 font-mono text-[11px] text-[#71717a]">
+                    PDF only &bull; Max 10 MB &bull; Magic-byte validated
+                  </p>
+                </div>
 
-            {inlineError ? (
-              <p className="mt-3 rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200">
-                {inlineError}
-              </p>
-            ) : null}
+                {inlineError ? (
+                  <p className="mt-3 rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-200">
+                    {inlineError}
+                  </p>
+                ) : null}
 
-            <div className="mt-5 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="cyber-btn-outline"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleUpload}
-                disabled={
-                  uploading ||
-                  !selectedFile ||
-                  (meta !== null && !meta.uploadEnabled)
-                }
-                className="cyber-btn-primary"
-              >
-                {uploading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <UploadCloud className="h-4 w-4" />
-                    Save New CV
-                  </>
-                )}
-              </button>
-            </div>
+                <div className="mt-5 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="cyber-btn-outline"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpload}
+                    disabled={
+                      uploading ||
+                      !selectedFile ||
+                      (meta !== null && !meta.uploadEnabled)
+                    }
+                    className="cyber-btn-primary"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-4 w-4" />
+                        Save New CV
+                      </>
+                    )}
+                  </button>
+                </div>
 
-            {/* 1-Step Git Workflow for Live Vercel Deployments */}
-            <div className="mt-6 rounded-xl border border-[#241b28] bg-[#070609] p-4">
-              <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#fb7185]">
-                <GitCommitHorizontal className="h-3.5 w-3.5" />
-                1-Step Vercel Sync (Recommended for Production)
-              </p>
-              <p className="text-xs leading-relaxed text-[#a1a1aa]">
-                Replace{" "}
-                <code className="rounded bg-[#0f0c12] px-1.5 py-0.5 font-mono text-[#f4f4f5]">
-                  public/resume/{profile.resumeFilename}
-                </code>{" "}
-                locally, then push to redeploy with zero data loss:
-              </p>
-              <pre className="mt-2.5 overflow-x-auto rounded-lg border border-[#241b28] bg-[#0f0c12] p-3 font-mono text-[11px] leading-relaxed text-[#d4d4d8]">
+                <div className="mt-6 rounded-xl border border-[#241b28] bg-[#070609] p-4">
+                  <p className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#fb7185]">
+                    <GitCommitHorizontal className="h-3.5 w-3.5" />
+                    1-Step Vercel Sync
+                  </p>
+                  <pre className="overflow-x-auto rounded-lg border border-[#241b28] bg-[#0f0c12] p-3 font-mono text-[11px] leading-relaxed text-[#d4d4d8]">
 {`git add public/resume/${profile.resumeFilename}
 git commit -m "chore: update CV"
 git push`}
-              </pre>
-            </div>
+                  </pre>
+                </div>
+              </>
+            )}
           </motion.div>
         </motion.div>
       ) : null}

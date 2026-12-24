@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Mail, Phone } from "lucide-react";
+import { Lock, Mail, Phone, UploadCloud } from "lucide-react";
 import { SiGithub, SiWhatsapp } from "react-icons/si";
 import { FaLinkedinIn } from "react-icons/fa6";
 import type { LiveProfile } from "@/lib/portfolio-types";
 
 interface FooterProps {
   profile: LiveProfile;
+  onOpenUpdateCv: () => void;
 }
 
-export function Footer({ profile }: FooterProps) {
+export function Footer({ profile, onOpenUpdateCv }: FooterProps) {
   const year = new Date().getFullYear();
 
   const socialItems = [
@@ -57,13 +58,23 @@ export function Footer({ profile }: FooterProps) {
             </span>
             . All rights reserved.
           </p>
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#71717a] transition-colors hover:text-[#fb7185]"
-          >
-            <Lock className="h-3 w-3" />
-            Admin Login
-          </Link>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={onOpenUpdateCv}
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#71717a] transition-colors hover:text-[#fb7185]"
+            >
+              <UploadCloud className="h-3 w-3" />
+              Update CV
+            </button>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#71717a] transition-colors hover:text-[#fb7185]"
+            >
+              <Lock className="h-3 w-3" />
+              Admin Login
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5">
