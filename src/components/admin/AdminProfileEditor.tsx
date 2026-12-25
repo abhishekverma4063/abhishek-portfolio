@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Loader2, Save } from "lucide-react";
 import type { LiveProfile } from "@/lib/portfolio-types";
+import { parseJsonSafe } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 
 export function AdminProfileEditor({
@@ -113,7 +114,7 @@ export function AdminProfileEditor({
           body: JSON.stringify(payload),
         }
       );
-      const data = (await res.json()) as { error?: string; item?: LiveProfile };
+      const data = await parseJsonSafe<{ error?: string; item?: LiveProfile }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to save profile");
       if (data.item?.id) setProfileId(data.item.id);
       showToast("Profile updated live!", "success");

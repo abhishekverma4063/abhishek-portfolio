@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ComponentType } from "react";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -9,7 +8,6 @@ import {
   Download,
   Eye,
   FolderGit2,
-  Lock,
   Search,
   User,
 } from "lucide-react";
@@ -44,7 +42,6 @@ export function CommandPalette({
   onOpenCvPreview,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
-  const router = useRouter();
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -118,17 +115,6 @@ export function CommandPalette({
           onClose();
         },
       },
-      {
-        id: "act-admin",
-        group: "Quick Actions",
-        label: "Open Admin CMS (/admin)",
-        subtitle: "Add, edit, archive or reorder content",
-        icon: Lock,
-        action: () => {
-          onClose();
-          router.push("/admin");
-        },
-      },
     ];
 
     const projectItems: CommandItem[] = projects.map((proj) => ({
@@ -144,7 +130,7 @@ export function CommandPalette({
     }));
 
     return [...quick, ...nav, ...projectItems];
-  }, [profile, projects, onClose, onOpenCvPreview, onSelectProject, router, showToast]);
+  }, [profile, projects, onClose, onOpenCvPreview, onSelectProject, showToast]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

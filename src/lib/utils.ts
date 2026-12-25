@@ -31,3 +31,19 @@ export function formatShortDate(isoString: string): string {
     year: "numeric",
   }).format(date);
 }
+
+/**
+ * Safely parses a Fetch Response as JSON without throwing "Unexpected end of JSON input"
+ * if a server/proxy ever returns an empty or non-JSON error body.
+ */
+export async function parseJsonSafe<T = Record<string, unknown>>(
+  response: Response
+): Promise<T> {
+  const text = await response.text();
+  if (!text) return {} as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return { error: text.slice(0, 200) } as unknown as T;
+  }
+}

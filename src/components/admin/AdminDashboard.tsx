@@ -36,6 +36,7 @@ import type {
   LiveSkill,
   RecordStatus,
 } from "@/lib/portfolio-types";
+import { parseJsonSafe } from "@/lib/utils";
 import { useToast } from "@/components/Toast";
 import { TechIcon } from "@/components/TechIcon";
 import { AdminConfirmModal } from "./AdminConfirmModal";
@@ -88,7 +89,7 @@ export function AdminDashboard() {
   const checkSession = useCallback(async () => {
     const res = await fetch("/api/admin/auth/session", { cache: "no-store" });
     if (res.ok) {
-      setSession((await res.json()) as SessionState);
+      setSession(await parseJsonSafe<SessionState>(res));
     }
   }, []);
 
@@ -110,7 +111,7 @@ export function AdminDashboard() {
     setLoadingItems(true);
     try {
       const res = await fetch(`/api/admin/items/${tab}`, { cache: "no-store" });
-      const data = (await res.json()) as { items?: AnyEntity[]; error?: string };
+      const data = await parseJsonSafe<{ items?: AnyEntity[]; error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Failed to load items");
       setItems(data.items ?? []);
     } catch (err) {
@@ -133,7 +134,7 @@ export function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ passcode }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await parseJsonSafe<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Login failed");
       setPasscode("");
       showToast("Signed in to Admin CMS", "success");
@@ -159,7 +160,7 @@ export function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "insert_missing", prune: false }),
       });
-      const data = (await res.json()) as { message?: string; error?: string };
+      const data = await parseJsonSafe<{ message?: string; error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Seed failed");
       showToast(data.message || "Seed completed!", "success");
       await fetchItems();
@@ -203,7 +204,7 @@ export function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await parseJsonSafe<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Save failed");
 
       setDrawerOpen(false);
@@ -226,7 +227,7 @@ export function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await parseJsonSafe<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Update failed");
       showToast(message, "success");
       await fetchItems();
@@ -240,7 +241,7 @@ export function AdminDashboard() {
       const res = await fetch(`/api/admin/items/${tab}/${id}`, {
         method: "DELETE",
       });
-      const data = (await res.json()) as { message?: string; error?: string };
+      const data = await parseJsonSafe<{ message?: string; error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Delete failed");
       showToast(data.message || "Moved to Trash", "success");
       await fetchItems();
@@ -257,7 +258,7 @@ export function AdminDashboard() {
         `/api/admin/items/${tab}/${hardDeleteTarget.id}?hard=true`,
         { method: "DELETE" }
       );
-      const data = (await res.json()) as { message?: string; error?: string };
+      const data = await parseJsonSafe<{ message?: string; error?: string }>(res);
       if (!res.ok) throw new Error(data.error || "Permanent delete failed");
       showToast(data.message || "Permanently deleted", "success");
       setHardDeleteTarget(null);

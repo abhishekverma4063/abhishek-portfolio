@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { Lock, Mail, Phone, UploadCloud } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { SiGithub, SiWhatsapp } from "react-icons/si";
 import { FaLinkedinIn } from "react-icons/fa6";
 import type { LiveProfile } from "@/lib/portfolio-types";
 
 interface FooterProps {
   profile: LiveProfile;
-  onOpenUpdateCv: () => void;
 }
 
-export function Footer({ profile, onOpenUpdateCv }: FooterProps) {
+export function Footer({ profile }: FooterProps) {
   const year = new Date().getFullYear();
 
   const socialItems = [
@@ -50,32 +48,13 @@ export function Footer({ profile, onOpenUpdateCv }: FooterProps) {
   return (
     <footer className="border-t border-white/[0.08] bg-[#070609]">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-4 py-9 sm:flex-row sm:px-6 lg:px-8">
-        <div className="flex flex-col items-center gap-2 sm:items-start">
-          <p className="font-mono text-xs text-[#a1a1aa]">
-            &copy; {year}{" "}
-            <span className="font-semibold text-[#f4f4f5]">
-              {profile.fullName}
-            </span>
-            . All rights reserved.
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={onOpenUpdateCv}
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#71717a] transition-colors hover:text-[#fb7185]"
-            >
-              <UploadCloud className="h-3 w-3" />
-              Update CV
-            </button>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#71717a] transition-colors hover:text-[#fb7185]"
-            >
-              <Lock className="h-3 w-3" />
-              Admin Login
-            </Link>
-          </div>
-        </div>
+        <p className="font-mono text-xs text-[#a1a1aa]">
+          &copy; {year}{" "}
+          <span className="font-semibold text-[#f4f4f5]">
+            {profile.fullName}
+          </span>
+          . All rights reserved.
+        </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           {socialItems.map((item) => {

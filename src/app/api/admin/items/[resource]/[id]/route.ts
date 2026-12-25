@@ -12,7 +12,7 @@ import {
   resourceParamSchema,
   skillInputSchema,
 } from "@/lib/admin-schemas";
-import { readLocalStore, writeLocalStore } from "@/lib/local-store";
+import { readLocalStore, tryWriteLocalStore } from "@/lib/local-store";
 import {
   getSeedPortfolioPayload,
   mapCvRow,
@@ -107,7 +107,8 @@ export async function PATCH(
         },
         updatedAt: now,
       };
-      await writeLocalStore(local);
+      const wr = await tryWriteLocalStore(local);
+      if (!wr.ok) return NextResponse.json({ error: wr.error }, { status: wr.status });
       revalidatePath("/");
       return NextResponse.json({ success: true, item: local.profile });
     }
@@ -147,7 +148,8 @@ export async function PATCH(
     }
 
     list[idx] = updated;
-    await writeLocalStore(local);
+    const wr = await tryWriteLocalStore(local);
+    if (!wr.ok) return NextResponse.json({ error: wr.error }, { status: wr.status });
     revalidatePath("/");
     return NextResponse.json({ success: true, item: updated });
   }
@@ -328,7 +330,8 @@ export async function DELETE(
 
     if (hard) {
       list.splice(idx, 1);
-      await writeLocalStore(local);
+      const wr = await tryWriteLocalStore(local);
+      if (!wr.ok) return NextResponse.json({ error: wr.error }, { status: wr.status });
       revalidatePath("/");
       return NextResponse.json({
         success: true,
@@ -343,7 +346,8 @@ export async function DELETE(
       isVisible: false,
       updatedAt: new Date().toISOString(),
     };
-    await writeLocalStore(local);
+    const wr = await tryWriteLocalStore(local);
+    if (!wr.ok) return NextResponse.json({ error: wr.error }, { status: wr.status });
     revalidatePath("/");
     return NextResponse.json({
       success: true,

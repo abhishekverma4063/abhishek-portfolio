@@ -55,6 +55,31 @@ export async function writeLocalStore(data: LocalStoreData): Promise<void> {
   await fs.rename(tmp, LOCAL_STORE_PATH);
 }
 
+export async function tryWriteLocalStore(
+  data: LocalStoreData
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  try {
+    await writeLocalStore(data);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EROFS" || code === "EACCES" || code === "EPERM") {
+      return {
+        ok: false,
+        status: 409,
+        error:
+          "Vercel's server filesystem is read-only. To edit live in /admin, connect Supabase (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY) in Vercel → Environment Variables.",
+      };
+    }
+    return {
+      ok: false,
+      status: 500,
+      error:
+        err instanceof Error ? err.message : "Failed to save changes locally.",
+    };
+  }
+}
+
 /**
  * Merges missing items from `src/data/portfolio.ts` into `portfolio.local.json`
  * (or resets/upserts by slug) without deleting admin-created items unless `prune` is true.

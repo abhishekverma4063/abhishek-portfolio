@@ -33,12 +33,27 @@ export async function POST(request: Request) {
   }
 
   if (!isSupabaseConfigured()) {
-    await syncLocalStoreFromSeed(getSeedPortfolioPayload, mode, prune);
-    revalidatePath("/");
-    return NextResponse.json({
-      success: true,
-      message: "Synced new/updated items from src/data/portfolio.ts into local store.",
-    });
+    try {
+      await syncLocalStoreFromSeed(getSeedPortfolioPayload, mode, prune);
+      revalidatePath("/");
+      return NextResponse.json({
+        success: true,
+        message: "Synced new/updated items from src/data/portfolio.ts into local store.",
+      });
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      return NextResponse.json(
+        {
+          error:
+            code === "EROFS" || code === "EACCES"
+              ? "Vercel's filesystem is read-only. Connect Supabase in Vercel Environment Variables to use /admin live."
+              : err instanceof Error
+                ? err.message
+                : "Failed to sync local store.",
+        },
+        { status: 409 }
+      );
+    }
   }
 
   try {
